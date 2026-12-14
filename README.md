@@ -1,0 +1,61 @@
+# Any Trips
+
+A place to plan any trip, not a single destination. Each trip is a folder with its own page. Shared pages and helpers stay at the repo root. Friends open the trip page to see the days, the map, and which spots are still only ideas.
+
+## Tech stack
+
+- Static HTML, CSS, and JavaScript. No build step and no API key.
+- [Leaflet](https://leafletjs.com/) 1.9.4, stored in `shared/vendor/leaflet` (BSD-2-Clause).
+- Map tiles: OpenStreetMap, Esri streets, and Amap (高德). Pins are stored as WGS-84. The Amap layer converts them to GCJ-02 so they sit on Guangzhou streets.
+- Dates use the Hong Kong / Guangzhou calendar (UTC+8), whatever timezone the phone is set to.
+
+## Project logic
+
+```
+index.html                      all trips
+shared/base.css                 type and colours
+shared/when.js                  dates, countdown, "now / next stop"
+shared/map.js                   tiles and the coordinate shift
+shared/vendor/leaflet/          map library
+trips/<id>/
+  trip.js                       the only file to edit for that trip
+  index.html                    the page friends open
+  check.js                      data check
+  *.csv                         optional export (Google My Maps)
+```
+
+`trip.js` is the schedule.
+
+- `stops` are on a day. `role: "backup"` is shown, and is not drawn as part of that day's route.
+- `ideas` are suggestions that are not scheduled yet. `status` is `"idea"` or `"dropped"`. Give `lat` and `lng` together, or leave both off.
+- `inbound` is the return train. It is `null` until tickets exist.
+- The folder name and `id` must match. Register the trip by adding one script tag in the root `index.html`.
+
+"已到訪" is stored in that phone's `localStorage`. It does not sync.
+
+## How to run
+
+From the repo root:
+
+```bash
+python3 -m http.server 8000
+```
+
+Open `http://127.0.0.1:8000` for the list, or `http://127.0.0.1:8000/trips/guangzhou-2026-12/` for Guangzhou (25–27 Dec 2026). Opening `index.html` directly also works.
+
+Check the Guangzhou data:
+
+```bash
+node trips/guangzhou-2026-12/check.js
+```
+
+## Add a trip
+
+1. Copy `trips/guangzhou-2026-12/` to `trips/<id>/`.
+2. Change `id` inside that folder's `trip.js` so it matches `<id>`, then replace the schedule.
+3. Add `<script src="trips/<id>/trip.js"></script>` to the root `index.html` before the inline script.
+4. Run `node trips/<id>/check.js` after you point the check at the new folder (the Guangzhou check's city bounds are Guangzhou-only).
+
+## Update a spot
+
+Edit that trip's `trip.js`. A new restaurant or sight that is not on a day yet goes in `ideas`. Once it is part of a day, move it into `stops` and refresh the page.
