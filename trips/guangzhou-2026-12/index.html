@@ -525,7 +525,7 @@
       }
 
       function ideaCard(idea) {
-        var mapLinks = idea.lat == null ? null : links(idea);
+        var mapLinks = links(idea);
         var where = [idea.area, idea.addr].filter(Boolean).join(" · ");
         return '<article class="stop is-idea" data-stop="' + esc(idea.id) + '" tabindex="0">' +
           '<div class="seq" style="background:#8a6a2f">想</div><div>' +

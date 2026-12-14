@@ -70,11 +70,20 @@ assert.equal(before.next.id, trip.stops[0].id);
 assert.equal(trip.outbound.code, "G6558");
 assert.equal(trip.outbound.depart, "13:38");
 assert.equal(trip.outbound.arrive, "15:16");
-assert(trip.inbound === null || (trip.inbound.code && trip.inbound.depart && trip.inbound.arrive));
+assert.equal(trip.inbound && trip.inbound.code, "G6559");
+assert.equal(trip.inbound.depart, "15:40");
+assert.equal(trip.inbound.arrive, "17:24");
+assert.equal(trip.travelers, "5 人");
 assert(trip.hotel.addr.includes("東華南路"));
 assert(trip.stops.some((s) => s.name.includes("達楊原味燉品")));
-const beef = trip.stops.find((s) => s.name.includes("東方寶泰"));
-assert(beef && beef.role === "backup");
+const yubaoxuan = trip.stops.find((s) => s.name.includes("御寶軒"));
+assert(yubaoxuan && yubaoxuan.time.startsWith("11:00") && yubaoxuan.day === 3);
+assert(!trip.stops.some((s) => s.name.includes("東方寶泰")));
+assert(trip.ideas.some((s) => s.name.includes("明仔記")));
+assert(trip.ideas.some((s) => s.name.includes("信行豐")));
+assert(trip.ideas.some((s) => s.name.includes("盈豐")));
+assert(trip.ideas.some((s) => s.name.includes("潮福")));
+assert(trip.ideas.some((s) => s.name.includes("興悅")));
 
 const dayIds = new Set();
 trip.days.forEach((day) => {
@@ -122,8 +131,13 @@ trip.stops.forEach((stop) => {
 assert(Array.isArray(trip.tips) && trip.tips.length > 0);
 
 const page = fs.readFileSync(path.join(dir, "index.html"), "utf8");
+const tripSrc = fs.readFileSync(path.join(dir, "trip.js"), "utf8");
+const csvSrc = fs.readFileSync(path.join(dir, "Guangzhou_Trip_25-27Dec_GoogleMyMaps.csv"), "utf8");
 assert(page.includes('src="trip.js"'));
 assert(!page.includes("達楊原味燉品"), "stop names stay in trip.js");
+for (const secret of ["伍灿", "伍燦", "赖楚", "賴楚", "9HE5LZ", "13A", "13B", "09C"]) {
+  assert(!tripSrc.includes(secret) && !page.includes(secret) && !csvSrc.includes(secret), "privacy: " + secret);
+}
 
 const home = fs.readFileSync(path.join(dir, "../../index.html"), "utf8");
 assert(home.includes("trips/" + trip.id + "/trip.js"), "home page must load this trip");
