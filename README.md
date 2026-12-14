@@ -28,7 +28,7 @@ trips/<id>/
 
 - `stops` are on a day. `role: "backup"` is shown, and is not drawn as part of that day's route.
 - `ideas` are suggestions that are not scheduled yet. `status` is `"idea"` or `"dropped"`. Give `lat` and `lng` together, or leave both off.
-- `inbound` is the return train. It is `null` until tickets exist.
+- `inbound` is the return train. Guangzhou's return is G6559 on 27 Dec, 15:40 from Guangzhou East.
 - The folder name and `id` must match. Register the trip by adding one script tag in the root `index.html`.
 
 "已到訪" is stored in that phone's `localStorage`. It does not sync.

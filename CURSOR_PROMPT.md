@@ -6,7 +6,7 @@ Guangzhou (25–27 Dec 2026) is `trips/guangzhou-2026-12/`. When the plan or a �
 
 - `stops` — on the schedule. `role: "backup"` is not part of the route line.
 - `ideas` — suggested spots not scheduled yet.
-- `inbound` — return train. `null` until it is booked.
+- `inbound` — return train. Guangzhou is G6559, 15:40. Do not put traveler names or seat numbers in the page.
 
 Then run `node trips/guangzhou-2026-12/check.js` and open `trips/guangzhou-2026-12/index.html`.
 
