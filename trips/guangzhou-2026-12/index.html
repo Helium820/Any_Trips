@@ -292,9 +292,9 @@
     <div class="map-wrap is-hidden" id="mapWrap">
       <div id="map"></div>
       <div class="map-toolbar">
+        <button type="button" class="layer-btn" data-layer="amap" title="預設。街道名和顏色接近高德">高德</button>
         <button type="button" class="layer-btn" data-layer="osm">標準</button>
         <button type="button" class="layer-btn" data-layer="esri">街道</button>
-        <button type="button" class="layer-btn" data-layer="amap" title="人在廣州用這層，街道先對得準">高德</button>
         <button type="button" class="layer-btn" id="resetView">重設</button>
       </div>
       <div class="legend" id="legend"></div>
@@ -316,11 +316,11 @@
       }
 
       var STORAGE_KEY = "anytrips:" + TRIP.id + ":visited";
-      var LAYER_KEY = "anytrips:" + TRIP.id + ":layer";
+      var LAYER_KEY = "anytrips:" + TRIP.id + ":basemap";
       var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       var currentDay = "all";
       var selectedId = null;
-      var layerKey = "osm";
+      var layerKey = "amap";
       var visited = {};
       try { visited = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {}; } catch (e) { visited = {}; }
       try {

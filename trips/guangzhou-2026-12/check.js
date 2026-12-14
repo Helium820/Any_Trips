@@ -134,6 +134,7 @@ const page = fs.readFileSync(path.join(dir, "index.html"), "utf8");
 const tripSrc = fs.readFileSync(path.join(dir, "trip.js"), "utf8");
 const csvSrc = fs.readFileSync(path.join(dir, "Guangzhou_Trip_25-27Dec_GoogleMyMaps.csv"), "utf8");
 assert(page.includes('src="trip.js"'));
+assert(page.includes('var layerKey = "amap"'), "map opens on 高德");
 assert(!page.includes("達楊原味燉品"), "stop names stay in trip.js");
 for (const secret of ["伍灿", "伍燦", "赖楚", "賴楚", "9HE5LZ", "13A", "13B", "09C"]) {
   assert(!tripSrc.includes(secret) && !page.includes(secret) && !csvSrc.includes(secret), "privacy: " + secret);
