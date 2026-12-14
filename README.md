@@ -6,7 +6,7 @@ A place to plan any trip, not a single destination. Each trip is a folder with i
 
 - Static HTML, CSS, and JavaScript. No build step and no API key.
 - [Leaflet](https://leafletjs.com/) 1.9.4, stored in `shared/vendor/leaflet` (BSD-2-Clause).
-- Map tiles: OpenStreetMap, Esri streets, and Amap (高德). Pins are stored as WGS-84. The Amap layer converts them to GCJ-02 so they sit on Guangzhou streets.
+- Map tiles: the page opens on Amap (高德). OpenStreetMap and Esri streets stay as switches. Pins are stored as WGS-84. The Amap layer converts them to GCJ-02 so they sit on Guangzhou streets.
 - Dates use the Hong Kong / Guangzhou calendar (UTC+8), whatever timezone the phone is set to.
 
 ## Project logic
