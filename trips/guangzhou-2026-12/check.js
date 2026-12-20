@@ -75,19 +75,20 @@ assert.equal(trip.inbound.depart, "15:40");
 assert.equal(trip.inbound.arrive, "17:24");
 assert.equal(trip.travelers, "5 人");
 assert(trip.hotel.addr.includes("東華南路"));
-assert(trip.stops.some((s) => s.name.includes("達楊原味燉品")));
+assert(trip.stops.some((s) => s.name.includes("同泰") && s.day === 1));
+assert(trip.stops.some((s) => s.name.includes("信行豐") && s.day === 1));
+assert(trip.stops.some((s) => s.name.includes("盈豐") && s.day === 1));
+assert(trip.stops.some((s) => s.name.includes("興悅") && s.day === 2));
+assert(trip.stops.some((s) => s.name.includes("春園") && s.day === 2));
+assert(trip.stops.some((s) => s.name.includes("潮發") && s.day === 2));
 const yubaoxuan = trip.stops.find((s) => s.name.includes("御寶軒"));
 assert(yubaoxuan && yubaoxuan.time.startsWith("11:00") && yubaoxuan.day === 3);
 assert(!trip.stops.some((s) => s.name.includes("東方寶泰")));
 assert(trip.ideas.some((s) => s.name.includes("明仔記")));
-assert(trip.ideas.some((s) => s.name.includes("信行豐")));
-assert(trip.ideas.some((s) => s.name.includes("盈豐")));
 assert(trip.ideas.some((s) => s.name.includes("潮福")));
-assert(trip.ideas.some((s) => s.name.includes("興悅")));
-assert(trip.stops.some((s) => s.name === "陳家祠" && s.day === 2));
-assert(trip.stops.some((s) => s.name === "進園" && s.day === 3));
 assert(trip.ideas.some((s) => s.name.includes("長興路")));
 assert(!trip.stops.some((s) => s.name.includes("長興路")));
+assert(trip.ideas.some((s) => s.name.includes("達楊")));
 
 const dayIds = new Set();
 trip.days.forEach((day) => {
