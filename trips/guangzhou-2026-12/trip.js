@@ -1,11 +1,12 @@
 /* Guangzhou 25–27 Dec 2026.
-   Edit this file only when the plan changes.
+   The page reads the Google Sheet first. This file is the fallback if the sheet cannot be read.
    stops = on the schedule. ideas = suggested spots, not scheduled yet.
    role "backup" stays on the map but is not part of the day's route line.
    Optional q is the phrase sent to Amap / Google when the display name is a poor search. */
 window.TRIPS = window.TRIPS || [];
 window.TRIPS.push({
   id: "guangzhou-2026-12",
+  sheetId: "1invnN_VTvwz0CNza14pZOAvxauFKIWMV",
   place: "廣州",
   tagline: "3 日 2 夜美食漫遊",
   summary: "5 人由香港西九龍乘高鐵到廣州東，住東山口亞朵兩晚。12 月 27 日 11:00 御寶軒已訂，15:40 由廣州東乘 G6559 回香港。",

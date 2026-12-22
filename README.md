@@ -16,15 +16,18 @@ index.html                      all trips
 shared/base.css                 type and colours
 shared/when.js                  dates, countdown, "now / next stop"
 shared/map.js                   tiles and the coordinate shift
+shared/sheet.js                 Google Sheet reader and map-click names
 shared/vendor/leaflet/          map library
 trips/<id>/
-  trip.js                       the only file to edit for that trip
+  trip.js                       fallback schedule
   index.html                    the page friends open
   check.js                      data check
   *.csv                         optional export (Google My Maps)
 ```
 
-`trip.js` is the schedule.
+Guangzhou reads the shared Google Sheet when the page opens. `trip.js` is the fallback if the sheet cannot be read. A map click keeps the latitude and longitude even when the map has no name, and the page shows the name the map returned. The sheet link can be edited directly. Saving from the trip page needs the file saved as a Google Sheet, then `trips/guangzhou-2026-12/apps-script/Code.gs` deployed as a web app, with the `/exec` URL pasted into the `writeUrl` row.
+
+`trip.js` is the fallback schedule.
 
 - `stops` are on a day. `role: "backup"` is shown, and is not drawn as part of that day's route.
 - `ideas` are suggestions that are not scheduled yet. `status` is `"idea"` or `"dropped"`. Give `lat` and `lng` together, or leave both off.
@@ -58,4 +61,4 @@ node trips/guangzhou-2026-12/check.js
 
 ## Update a spot
 
-Edit that trip's `trip.js`. A new restaurant or sight that is not on a day yet goes in `ideas`. Once it is part of a day, move it into `stops` and refresh the page.
+For Guangzhou, edit the Google Sheet, or use 修改 on the trip page after the sheet write address is set. A map click can add a place. `trip.js` is only the fallback if the sheet cannot be read. Other trips still edit `trip.js`. A new restaurant or sight that is not on a day yet goes in `ideas`. Once it is part of a day, move it into `stops` and refresh the page.

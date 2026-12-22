@@ -172,6 +172,7 @@
       display: inline-flex;
       align-items: center;
     }
+    .btn[hidden], #placeCodeWrap[hidden] { display: none; }
     .btn-primary { background: #1677ff; color: white; border-color: #1677ff; }
     .ideas, .tips { margin: 16px 14px 0; }
     .ideas h2, .tips h2 { margin: 0 0 8px; font-size: 13px; }
@@ -231,6 +232,57 @@
     .popup .t { font-size: 11px; font-weight: 700; }
     .popup strong { display: block; margin: 2px 0; font-size: 14px; }
     .popup p { margin: 0 0 8px; font-size: 12px; color: #3d3832; }
+    .sync-bar {
+      margin: 12px 14px 0;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .sync-bar strong { display: block; font-size: 13px; }
+    .sync-bar p { margin: 2px 0 0; color: var(--muted); }
+    .sync-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .place-dialog {
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      background: rgba(28, 25, 21, 0.45);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    .place-dialog[hidden] { display: none; }
+    .place-card {
+      width: min(520px, 100%);
+      max-height: min(86vh, 720px);
+      overflow: auto;
+      background: var(--surface);
+      border-radius: 16px 16px 12px 12px;
+      padding: 16px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+    }
+    .place-card h2 { margin: 0 0 6px; font-size: 18px; }
+    .place-remind { margin: 0 0 10px; font-size: 13px; line-height: 1.45; color: #6d5420; background: #f7f1e6; border-radius: 10px; padding: 8px 10px; }
+    .place-card label { display: block; margin: 8px 0 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+    .place-card input, .place-card select, .place-card textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: white;
+    }
+    .place-card textarea { min-height: 72px; resize: vertical; }
+    .coord-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .place-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .place-actions .btn { min-height: 40px; }
+    .place-error { margin: 8px 0 0; color: #8c4a32; font-size: 13px; }
+    @media (min-width: 861px) {
+      .place-dialog { align-items: center; }
+      .place-card { border-radius: 16px; }
+    }
     .toast {
       position: fixed;
       bottom: 16px;
@@ -263,7 +315,7 @@
       body { height: auto; overflow: visible; background: white; display: block; }
       header { background: white; color: black; }
       .brand p, .home-link { color: #333; }
-      .tools, .map-wrap, .toast, .actions, .check { display: none !important; }
+      .tools, .map-wrap, .toast, .actions, .check, .sync-bar, .place-dialog { display: none !important; }
       .sidebar { display: block !important; overflow: visible; height: auto; }
       .stop { break-inside: avoid; }
     }
@@ -300,11 +352,53 @@
       <div class="legend" id="legend"></div>
     </div>
   </div>
+  <div class="place-dialog" id="placeDialog" hidden>
+    <form class="place-card" id="placeForm">
+      <h2 id="placeTitle">加入地點</h2>
+      <p class="place-remind" id="placeRemind"></p>
+      <label for="placeName">名稱</label>
+      <input id="placeName" name="name" maxlength="120" required />
+      <label for="placeWhere">放到</label>
+      <select id="placeWhere" name="where">
+        <option value="idea">想去</option>
+        <option value="1">Day 1</option>
+        <option value="2">Day 2</option>
+        <option value="3">Day 3</option>
+      </select>
+      <label for="placeTime">時間</label>
+      <input id="placeTime" name="time" placeholder="14:00 – 15:00" />
+      <label for="placeAddr">地址</label>
+      <input id="placeAddr" name="addr" maxlength="200" />
+      <label for="placeNote">備註</label>
+      <textarea id="placeNote" name="note" maxlength="400"></textarea>
+      <div class="coord-row">
+        <div>
+          <label for="placeLat">緯度</label>
+          <input id="placeLat" name="lat" inputmode="decimal" required />
+        </div>
+        <div>
+          <label for="placeLng">經度</label>
+          <input id="placeLng" name="lng" inputmode="decimal" required />
+        </div>
+      </div>
+      <div id="placeCodeWrap">
+        <label for="placeCode">編輯碼</label>
+        <input id="placeCode" name="code" autocomplete="off" />
+      </div>
+      <p class="place-error" id="placeError" hidden></p>
+      <div class="place-actions">
+        <button type="submit" class="btn btn-primary" id="placeSave">儲存到試算表</button>
+        <button type="button" class="btn" id="placeCopy" hidden>複製這一列</button>
+        <button type="button" class="btn" id="placeCancel">取消</button>
+      </div>
+    </form>
+  </div>
   <div class="toast" id="toast" role="status"></div>
   <noscript>要開啟 JavaScript 先可以睇到行程。</noscript>
   <script src="../../shared/vendor/leaflet/leaflet.js"></script>
   <script src="../../shared/when.js"></script>
   <script src="../../shared/map.js"></script>
+  <script src="../../shared/sheet.js"></script>
   <script src="trip.js"></script>
   <script>
     (function () {
@@ -317,6 +411,14 @@
 
       var STORAGE_KEY = "anytrips:" + TRIP.id + ":visited";
       var LAYER_KEY = "anytrips:" + TRIP.id + ":basemap";
+      var CODE_KEY = "anytrips:" + TRIP.id + ":edit-code";
+      var LOCKED = { "D1-1": true, "D1-2": true, "D3-1": true, "D3-2": true, "D3-3": true };
+      var FALLBACK = JSON.parse(JSON.stringify(TRIP));
+      var sheetStatus = TRIP.sheetId ? "loading" : "local";
+      var sheetDetail = TRIP.sheetId ? "正在讀取試算表" : "未連接試算表";
+      var sheetBusy = false;
+      var sheetFitted = false;
+      var editing = null;
       var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       var currentDay = "all";
       var selectedId = null;
@@ -343,7 +445,9 @@
         return /^#[0-9a-fA-F]{6}$/.test(value) ? value : "#1c1915";
       }
       function dayById(id) {
-        return TRIP.days.find(function (d) { return d.id === id; });
+        return TRIP.days.find(function (d) { return d.id === id; }) || {
+          id: id, date: TRIP.start, weekday: "", title: "", blurb: "", color: "#1c1915", tab: "Day " + id,
+        };
       }
       function findPlace(id) {
         return TRIP.stops.find(function (s) { return s.id === id; }) ||
@@ -380,8 +484,8 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(function () { el.classList.remove("is-on"); }, 1800);
       }
-      function copyText(text) {
-        function done() { showToast("已複製地址"); }
+      function copyText(text, message) {
+        function done() { showToast(message || "已複製地址"); }
         function fallback() {
           var ta = document.createElement("textarea");
           ta.value = text;
@@ -442,7 +546,7 @@
         var nowIds = {};
         state.current.forEach(function (s) { nowIds[s.id] = true; });
         var today = AnyWhen.hkISO(new Date());
-        var html = "";
+        var html = syncBarHTML();
         if (line.id) {
           html += '<button type="button" class="agenda' + (line.kind === "now" ? " is-now" : "") + '" data-jump="' + esc(line.id) + '"><span>' +
             esc(line.kicker) + "</span><strong>" + esc(line.text) + "</strong></button>";
@@ -503,7 +607,8 @@
           '<p class="note">' + esc(stop.note) + "</p>" +
           '<div class="actions"><a class="btn btn-primary" href="' + mapLinks.amap + '" target="_blank" rel="noopener">高德</a>' +
           '<a class="btn" href="' + mapLinks.gmap + '" target="_blank" rel="noopener">Google</a>' +
-          '<button type="button" class="btn" data-copy="' + esc(stop.addr) + '">複製地址</button></div></div></article>';
+          '<button type="button" class="btn" data-copy="' + esc(stop.addr) + '">複製地址</button>' +
+          '<button type="button" class="btn" data-edit="' + esc(stop.id) + '">修改</button></div></div></article>';
       }
 
       function ideasHTML() {
@@ -535,8 +640,15 @@
           (where ? '<p class="addr">' + esc(where) + "</p>" : "") +
           (idea.note ? '<p class="note">' + esc(idea.note) + "</p>" : "") +
           (idea.lat == null ? '<p class="note">未有座標，暫時標不到地圖。</p>' : "") +
-          (mapLinks ? '<div class="actions"><a class="btn btn-primary" href="' + mapLinks.amap + '" target="_blank" rel="noopener">高德</a>' +
-            '<a class="btn" href="' + mapLinks.gmap + '" target="_blank" rel="noopener">Google</a></div>' : "") +
+          (idea.lat != null && (String(idea.name).indexOf("未命名") === 0 || idea.area === "待確認")
+            ? '<p class="note">座標 ' + esc(idea.lat.toFixed(5) + ", " + idea.lng.toFixed(5)) + "</p>" : "") +
+          '<div class="actions"><a class="btn btn-primary" href="' + mapLinks.amap + '" target="_blank" rel="noopener">高德</a>' +
+            '<a class="btn" href="' + mapLinks.gmap + '" target="_blank" rel="noopener">Google</a>' +
+            '<button type="button" class="btn" data-edit="' + esc(idea.id) + '">修改</button>' +
+            (idea.status === "dropped"
+              ? '<button type="button" class="btn" data-restore="' + esc(idea.id) + '">恢復</button>'
+              : '<button type="button" class="btn" data-drop="' + esc(idea.id) + '">擱置</button>') +
+            "</div>" +
           "</div></article>";
       }
 
@@ -586,11 +698,12 @@
         markers[place.id] = marker;
       }
 
-      function renderMap() {
+      function renderMap(opts) {
         clearMap();
         var bounds = [];
         var byDay = {};
         visibleStops().forEach(function (stop) {
+          if (stop.lat == null || stop.lng == null) return;
           var day = dayById(stop.day);
           var backup = stop.role === "backup";
           addMarker(stop, pinText(stop), cssColor(day.color), (backup ? "is-backup" : "") + (visited[stop.id] ? " is-done" : ""));
@@ -616,8 +729,10 @@
         });
         renderLegend();
         markPins();
-        if (bounds.length === 1) map.setView(bounds[0], 15);
-        else if (bounds.length) map.fitBounds(bounds, { padding: [42, 42], maxZoom: 15 });
+        if (!(opts && opts.keepView)) {
+          if (bounds.length === 1) map.setView(bounds[0], 15);
+          else if (bounds.length) map.fitBounds(bounds, { padding: [42, 42], maxZoom: 15 });
+        }
         if (selectedId && markers[selectedId]) markers[selectedId].openPopup();
       }
 
@@ -675,6 +790,252 @@
         if (markers[id]) markers[id].openPopup();
       }
 
+      function syncBarHTML() {
+        var title = sheetStatus === "ok" ? "已同步試算表" : sheetStatus === "loading" ? "正在同步" : sheetStatus === "error" ? "試算表未更新" : "本機行程";
+        var sheetLink = TRIP.sheetId
+          ? '<a class="btn" href="' + esc(AnySheet.sheetUrl(TRIP.sheetId)) + '" target="_blank" rel="noopener">打開試算表</a>'
+          : "";
+        return '<section class="sync-bar"><strong>' + esc(title) + "</strong><p>" + esc(sheetDetail) +
+          " 點地圖可加入地點；沒有名稱也會留下座標。</p>" +
+          '<div class="sync-actions"><button type="button" class="btn" data-refresh>重新整理</button>' + sheetLink + "</div></section>";
+      }
+
+      function setDialogError(msg) {
+        var el = document.getElementById("placeError");
+        el.hidden = !msg;
+        el.textContent = msg || "";
+      }
+
+      function closeEditor() {
+        editing = null;
+        document.getElementById("placeDialog").hidden = true;
+        setDialogError("");
+      }
+
+      function fillEditor(place, reminder) {
+        document.getElementById("placeTitle").textContent = place && place.id ? "修改地點" : "加入地點";
+        document.getElementById("placeRemind").textContent = reminder || "可以改名稱、時間和座標，再儲存到試算表。";
+        document.getElementById("placeName").value = place && place.name ? place.name : "";
+        document.getElementById("placeAddr").value = place && place.addr ? place.addr : "";
+        document.getElementById("placeNote").value = place && place.note ? place.note : "";
+        document.getElementById("placeLat").value = place && place.lat != null ? Number(place.lat).toFixed(5) : "";
+        document.getElementById("placeLng").value = place && place.lng != null ? Number(place.lng).toFixed(5) : "";
+        document.getElementById("placeTime").value = place && place.time ? place.time : "14:00 – 15:00";
+        var where = "idea";
+        if (place && place.day) where = String(place.day);
+        document.getElementById("placeWhere").value = where;
+        var savedCode = "";
+        try { savedCode = localStorage.getItem(CODE_KEY) || ""; } catch (err) {}
+        document.getElementById("placeCode").value = savedCode;
+        document.getElementById("placeCodeWrap").hidden = !TRIP.sheetWriteUrl;
+        document.getElementById("placeCopy").hidden = true;
+        document.getElementById("placeDialog").hidden = false;
+        document.getElementById("placeName").focus();
+      }
+
+      function openEditor(place) {
+        if (!place) return;
+        editing = { id: place.id, kind: place.day ? "stop" : "idea", locked: !!LOCKED[place.id] };
+        var reminder = LOCKED[place.id]
+          ? "這是已訂項目。改動前會再確認一次。"
+          : (place.lat != null ? "座標 " + Number(place.lat).toFixed(5) + ", " + Number(place.lng).toFixed(5) : "這個地點還沒有座標。");
+        fillEditor(place, reminder);
+      }
+
+      function reverseGeocode(lat, lng) {
+        var nominatim = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" + encodeURIComponent(lat) +
+          "&lon=" + encodeURIComponent(lng) + "&accept-language=zh";
+        return fetch(nominatim).then(function (res) {
+          if (!res.ok) throw new Error("nominatim");
+          return res.json();
+        }).catch(function () {
+          return fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + encodeURIComponent(lat) +
+            "&longitude=" + encodeURIComponent(lng) + "&localityLanguage=zh").then(function (res) {
+            if (!res.ok) throw new Error("geocode");
+            return res.json().then(function (data) {
+              return { name: data.locality || data.city || "", display_name: [data.locality, data.city, data.principalSubdivision].filter(Boolean).join(", "), address: { locality: data.locality } };
+            });
+          });
+        });
+      }
+
+      function openClick(lat, lng) {
+        var pending = AnySheet.draftFromClick(lat, lng, null);
+        editing = { id: "", kind: "idea", locked: false, click: true };
+        fillEditor(pending, "正在查地圖上的名稱… 座標已記下 " + lat.toFixed(5) + ", " + lng.toFixed(5));
+        reverseGeocode(lat, lng).then(function (geo) {
+          if (!editing || !editing.click) return;
+          var draft = AnySheet.draftFromClick(lat, lng, geo);
+          var typed = document.getElementById("placeName").value.trim();
+          if (typed && typed !== pending.name) {
+            document.getElementById("placeRemind").textContent = draft.reminder;
+            return;
+          }
+          fillEditor(draft, draft.reminder);
+          if (!document.getElementById("placeNote").value) document.getElementById("placeNote").value = draft.reminder;
+        }).catch(function () {
+          if (!editing || !editing.click) return;
+          fillEditor(pending, pending.reminder);
+          document.getElementById("placeNote").value = pending.reminder;
+        });
+      }
+
+      function nextStopId(day) {
+        var n = 1;
+        TRIP.stops.forEach(function (stop) {
+          if (String(stop.day) !== String(day)) return;
+          var m = String(stop.id).match(/-(\d+)$/);
+          if (m) n = Math.max(n, Number(m[1]) + 1);
+        });
+        return "D" + day + "-" + n;
+      }
+
+      function readEditor() {
+        var lat = Number(document.getElementById("placeLat").value);
+        var lng = Number(document.getElementById("placeLng").value);
+        var name = document.getElementById("placeName").value.trim();
+        var where = document.getElementById("placeWhere").value;
+        if (!AnySheet.validCoord(lat, lng)) throw new Error("座標不正確，緯度和經度都要保留。");
+        if (!name) name = "未命名地點 " + lat.toFixed(5) + ", " + lng.toFixed(5);
+        var row = {
+          id: editing && editing.id ? editing.id : (where === "idea" ? "idea-" + Date.now() : nextStopId(where)),
+          name: name,
+          addr: document.getElementById("placeAddr").value.trim(),
+          note: document.getElementById("placeNote").value.trim(),
+          lat: lat,
+          lng: lng,
+          q: name,
+        };
+        if (where === "idea") {
+          row.status = "idea";
+          row.area = AnySheet.inGuangzhou(lat, lng) ? "" : "待確認";
+        } else {
+          row.day = Number(where);
+          row.time = document.getElementById("placeTime").value.trim() || "14:00 – 15:00";
+          row.role = "plan";
+        }
+        return { kind: where === "idea" ? "idea" : "stop", row: row };
+      }
+
+      function editCode() {
+        var code = document.getElementById("placeCode").value.trim();
+        if (!code) {
+          try { code = localStorage.getItem(CODE_KEY) || ""; } catch (err) {}
+        }
+        return code;
+      }
+
+      function persist(payload) {
+        var writeUrl = TRIP.sheetWriteUrl || "";
+        if (!writeUrl) return Promise.reject(new Error("網站還未能寫入。這份試算表任何人有連結都可以直接改。也可以先複製這一列，貼到試算表。"));
+        var code = payload.code || editCode();
+        if (!code) return Promise.reject(new Error("請輸入編輯碼"));
+        payload.code = code;
+        try { localStorage.setItem(CODE_KEY, code); } catch (err) {}
+        sheetBusy = true;
+        return AnySheet.save(writeUrl, payload).then(function (result) {
+          sheetBusy = false;
+          return result;
+        }, function (err) {
+          sheetBusy = false;
+          throw err;
+        });
+      }
+
+      function applyTrip(next) {
+        Object.keys(TRIP).forEach(function (key) { delete TRIP[key]; });
+        Object.keys(next).forEach(function (key) { TRIP[key] = next[key]; });
+      }
+
+      function refreshSheet(manual) {
+        if (!TRIP.sheetId || sheetBusy || (!manual && editing)) return Promise.resolve();
+        if (manual) {
+          sheetStatus = "loading";
+          sheetDetail = "正在讀取試算表";
+          renderSidebar({ keepScroll: true });
+        }
+        return AnySheet.load(TRIP.sheetId).then(function (sheets) {
+          var next = AnySheet.tripFromSheets(sheets, FALLBACK);
+          applyTrip(next);
+          sheetStatus = "ok";
+          sheetDetail = "資料 " + (TRIP.updated || "") + " · " + TRIP.stops.length + " 站 · " + (TRIP.ideas || []).length + " 個想法";
+          renderHeader();
+          renderTabs();
+          renderSidebar({ keepScroll: true });
+          renderMap({ keepView: sheetFitted });
+          sheetFitted = true;
+        }).catch(function () {
+          sheetStatus = "error";
+          sheetDetail = "未能讀取試算表，仍顯示上一份行程。";
+          renderSidebar({ keepScroll: true });
+          if (manual) showToast("未能讀取試算表");
+        });
+      }
+
+      function changeIdea(id, action) {
+        if (!id || sheetBusy) return;
+        persist({ action: action, id: id }).then(function () {
+          showToast(action === "drop" ? "已擱置" : "已恢復");
+          return refreshSheet(true);
+        }).catch(function (err) {
+          showToast(err.message || "未能儲存");
+        });
+      }
+
+      map.on("click", function (e) {
+        var lat = e.latlng.lat;
+        var lng = e.latlng.lng;
+        if (layerKey === "amap") {
+          var wgs = AnyMap.gcj02ToWgs84(lat, lng);
+          lat = wgs[0];
+          lng = wgs[1];
+        }
+        openClick(lat, lng);
+      });
+      document.getElementById("placeCancel").addEventListener("click", closeEditor);
+      document.getElementById("placeDialog").addEventListener("click", function (e) {
+        if (e.target.id === "placeDialog") closeEditor();
+      });
+      document.getElementById("placeForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        setDialogError("");
+        var payload;
+        try { payload = readEditor(); } catch (err) {
+          setDialogError(err.message);
+          return;
+        }
+        if (editing && editing.locked && !window.confirm("這是已訂的車次、酒店或御寶軒。確定要改嗎？")) return;
+        var saveBtn = document.getElementById("placeSave");
+        saveBtn.disabled = true;
+        persist({
+          action: "upsert",
+          kind: payload.kind,
+          row: payload.row,
+          confirmLocked: !!(editing && editing.locked),
+        }).then(function () {
+          closeEditor();
+          showToast("已儲存到試算表");
+          return refreshSheet(true);
+        }).catch(function (err) {
+          setDialogError(err.message || "未能儲存");
+          document.getElementById("placeCopy").hidden = false;
+        }).then(function () {
+          saveBtn.disabled = false;
+        });
+      });
+      document.getElementById("placeCopy").addEventListener("click", function () {
+        var payload;
+        try { payload = readEditor(); } catch (err) {
+          setDialogError(err.message);
+          return;
+        }
+        var row = payload.row;
+        var line = payload.kind === "stop"
+          ? [row.id, row.day, row.time, row.name, row.q, row.addr, row.note, row.lat, row.lng, row.role].join("\t")
+          : [row.id, row.name, row.q, row.area, row.addr, row.note, row.lat, row.lng, row.status].join("\t");
+        copyText(line, "已複製，可貼到試算表");
+      });
+
       document.getElementById("dayTabs").addEventListener("click", function (e) {
         var btn = e.target.closest("[data-day]");
         if (!btn) return;
@@ -688,6 +1049,26 @@
         var copyBtn = e.target.closest("[data-copy]");
         if (copyBtn) {
           copyText(copyBtn.getAttribute("data-copy"));
+          return;
+        }
+        var editBtn = e.target.closest("[data-edit]");
+        if (editBtn) {
+          openEditor(findPlace(editBtn.getAttribute("data-edit")));
+          return;
+        }
+        var dropBtn = e.target.closest("[data-drop]");
+        if (dropBtn) {
+          changeIdea(dropBtn.getAttribute("data-drop"), "drop");
+          return;
+        }
+        var restoreBtn = e.target.closest("[data-restore]");
+        if (restoreBtn) {
+          changeIdea(restoreBtn.getAttribute("data-restore"), "restore");
+          return;
+        }
+        var refreshBtn = e.target.closest("[data-refresh]");
+        if (refreshBtn) {
+          refreshSheet(true);
           return;
         }
         var jump = e.target.closest("[data-jump]");
@@ -744,10 +1125,12 @@
       renderTabs();
       renderSidebar();
       renderMap();
+      refreshSheet(false);
       setTimeout(function () {
         map.invalidateSize();
         renderMap();
       }, 50);
+      setInterval(function () { refreshSheet(false); }, 30000);
 
       var lastLine = AnyWhen.agendaLine(TRIP.days, TRIP.stops).text;
       setInterval(function () {

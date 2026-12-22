@@ -55,6 +55,29 @@ assert(Math.abs(glng - 113.3249) > 0.001 && Math.abs(glng - 113.3249) < 0.02);
 const [llat, llng] = map.wgs84ToGcj02(51.5074, -0.1278);
 assert.equal(llat, 51.5074);
 assert.equal(llng, -0.1278);
+const [wlat, wlng] = map.gcj02ToWgs84(glat, glng);
+assert(Math.abs(wlat - 23.1505) < 1e-5);
+assert(Math.abs(wlng - 113.3249) < 1e-5);
+
+const sheet = load(path.join(dir, "../../shared/sheet.js")).AnySheet;
+assert(sheet, "sheet helper must load");
+const quoted = sheet.parseCsv('name,note\n"同泰, 光孝路","他說 ""早點來"""\n');
+assert.equal(quoted[1][0], "同泰, 光孝路");
+assert.equal(quoted[1][1], '他說 "早點來"');
+const unnamed = sheet.draftFromClick(23.126, 113.256, null);
+assert.equal(unnamed.lat, 23.126);
+assert.equal(unnamed.lng, 113.256);
+assert.equal(unnamed.unnamed, true);
+assert(unnamed.reminder.includes("沒有名稱"));
+assert(unnamed.name.includes("23.12600"));
+const named = sheet.draftFromClick(23.126, 113.256, { name: "普宁里", display_name: "普宁里, 越秀区" });
+assert.equal(named.unnamed, false);
+assert(named.reminder.includes("普宁里"));
+const odd = sheet.draftFromClick(10, 10, { name: "海上" });
+assert.equal(odd.odd, true);
+assert.equal(odd.lat, 10);
+assert.equal(odd.lng, 10);
+assert(odd.reminder.includes("海上"));
 
 const tripContext = { window: {} };
 vm.createContext(tripContext);
@@ -91,6 +114,7 @@ assert(!trip.stops.some((s) => s.name.includes("長興路")));
 assert(trip.ideas.some((s) => s.name.includes("達楊")));
 assert(trip.ideas.some((s) => s.name.includes("西華路")));
 assert(!trip.stops.some((s) => s.name.includes("西華路")));
+assert.equal(trip.sheetId, "1invnN_VTvwz0CNza14pZOAvxauFKIWMV");
 
 const dayIds = new Set();
 trip.days.forEach((day) => {
@@ -139,14 +163,53 @@ assert(Array.isArray(trip.tips) && trip.tips.length > 0);
 
 const page = fs.readFileSync(path.join(dir, "index.html"), "utf8");
 assert(page.includes('src="trip.js"'));
+assert(page.includes('src="../../shared/sheet.js"'));
 assert(page.includes('var layerKey = "amap"'), "map opens on 高德");
+assert(page.includes('map.on("click"'), "map click adds a place");
+assert(page.includes("draftFromClick"), "unnamed clicks keep coordinates");
 assert(!page.includes("達楊原味燉品"), "stop names stay in trip.js");
 
 const home = fs.readFileSync(path.join(dir, "../../index.html"), "utf8");
 assert(home.includes("trips/" + trip.id + "/trip.js"), "home page must load this trip");
 
-["../../shared/when.js", "../../shared/map.js", "../../shared/base.css", "../../shared/vendor/leaflet/leaflet.js", "../../shared/vendor/leaflet/leaflet.css"].forEach((rel) => {
+["../../shared/when.js", "../../shared/map.js", "../../shared/sheet.js", "../../shared/base.css", "../../shared/vendor/leaflet/leaflet.js", "../../shared/vendor/leaflet/leaflet.css", "apps-script/Code.gs"].forEach((rel) => {
   assert(fs.existsSync(path.join(dir, rel)), "missing " + rel);
 });
 
-console.log("ok " + trip.id + " (" + trip.stops.length + " stops, " + (trip.ideas || []).length + " ideas)");
+async function checkLiveSheet() {
+  const names = ["行程", "日子", "行程站", "想去", "提示"];
+  const sheets = {};
+  for (const name of names) {
+    const url = "https://docs.google.com/spreadsheets/d/" + trip.sheetId + "/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent(name);
+    const res = await fetch(url);
+    assert(res.ok, name + " sheet download");
+    sheets[name] = await res.text();
+  }
+  const live = sheet.tripFromSheets(sheets, trip);
+  assert.equal(live.outbound.code, "G6558");
+  assert.equal(live.inbound.code, "G6559");
+  assert.equal(live.travelers, "5 人");
+  assert(live.stops.some((s) => s.name.includes("同泰") && s.day === 1));
+  assert(live.stops.some((s) => s.name.includes("御寶軒") && String(s.time).startsWith("11:00")));
+  assert(live.ideas.some((s) => s.name.includes("西華路")));
+  assert(!live.stops.some((s) => s.name.includes("西華路")));
+  live.stops.forEach((stop) => {
+    assert(stop.name);
+    assert(Number.isFinite(stop.lat) && Number.isFinite(stop.lng), stop.id + " live coords");
+  });
+  const rebuilt = sheet.tripFromSheets({
+    "行程": sheets["行程"],
+    "日子": sheets["日子"],
+    "行程站": sheets["行程站"],
+    "想去": sheets["想去"] + '\n"idea-click","未命名地點 23.10000, 113.20000","","待確認","","地圖上沒有名稱。已記下座標。","23.1","113.2","idea"\n',
+    "提示": sheets["提示"],
+  }, trip);
+  const clicked = rebuilt.ideas.find((idea) => idea.id === "idea-click");
+  assert(clicked && clicked.lat === 23.1 && clicked.lng === 113.2, "unnamed sheet row keeps lat lon");
+  console.log("ok " + trip.id + " (" + trip.stops.length + " stops, " + (trip.ideas || []).length + " ideas, sheet " + live.stops.length + "/" + live.ideas.length + ")");
+}
+
+checkLiveSheet().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

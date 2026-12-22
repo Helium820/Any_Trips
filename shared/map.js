@@ -36,6 +36,18 @@ var AnyMap = (function () {
     return [lat + dLat, lng + dLng];
   }
 
+  function gcj02ToWgs84(lat, lng) {
+    if (outOfChina(lat, lng)) return [lat, lng];
+    var wgsLat = lat;
+    var wgsLng = lng;
+    for (var i = 0; i < 4; i++) {
+      var gcj = wgs84ToGcj02(wgsLat, wgsLng);
+      wgsLat -= gcj[0] - lat;
+      wgsLng -= gcj[1] - lng;
+    }
+    return [wgsLat, wgsLng];
+  }
+
   function createBaseLayers() {
     if (typeof L === "undefined") throw new Error("Leaflet is not loaded");
     return {
@@ -55,5 +67,5 @@ var AnyMap = (function () {
     };
   }
 
-  return { wgs84ToGcj02: wgs84ToGcj02, createBaseLayers: createBaseLayers };
+  return { wgs84ToGcj02: wgs84ToGcj02, gcj02ToWgs84: gcj02ToWgs84, createBaseLayers: createBaseLayers };
 })();
