@@ -126,6 +126,7 @@ assert(trip.ideas.some((s) => s.name.includes("達楊")));
 assert(trip.ideas.some((s) => s.name.includes("西華路")));
 assert(!trip.stops.some((s) => s.name.includes("西華路")));
 assert.equal(trip.sheetId, "1QJJkasNr0aORY4z5p7CLb6S5ATCC1BFnGuLwqTkRIiw");
+assert.match(trip.googleClientId, /^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/);
 
 const dayIds = new Set();
 trip.days.forEach((day) => {
@@ -179,6 +180,8 @@ assert(page.includes('var layerKey = "amap"'), "map opens on 高德");
 assert(page.includes('id="addPlace"'), "adding a place starts from the button");
 assert(page.includes("data-login"), "editing asks for Google login");
 assert(page.includes("saveWithGoogle"), "signed-in edits save on the page");
+assert(!page.includes("client_secret"), "the page does not ship a Google client secret");
+assert(!fs.readFileSync(path.join(dir, "trip.js"), "utf8").includes("client_secret"), "trip.js does not ship a Google client secret");
 assert(page.includes("if (!addingPlace) return;"), "a plain map click does not open the form");
 assert(page.includes("draftFromClick"), "unnamed clicks keep coordinates");
 assert(!page.includes("達楊原味燉品"), "stop names stay in trip.js");
