@@ -916,6 +916,7 @@
         var where = document.getElementById("placeWhere").value;
         if (!AnySheet.validCoord(lat, lng)) throw new Error("座標不正確，緯度和經度都要保留。");
         if (!name) name = "未命名地點 " + lat.toFixed(5) + ", " + lng.toFixed(5);
+        var existing = editing && editing.id ? findPlace(editing.id) : null;
         var row = {
           id: editing && editing.id ? editing.id : (where === "idea" ? "idea-" + Date.now() : nextStopId(where)),
           name: name,
@@ -923,15 +924,15 @@
           note: document.getElementById("placeNote").value.trim(),
           lat: lat,
           lng: lng,
-          q: name,
+          q: existing && existing.q ? existing.q : name,
         };
         if (where === "idea") {
           row.status = "idea";
-          row.area = AnySheet.inGuangzhou(lat, lng) ? "" : "待確認";
+          row.area = existing && existing.area ? existing.area : (AnySheet.inGuangzhou(lat, lng) ? "" : "待確認");
         } else {
           row.day = Number(where);
           row.time = document.getElementById("placeTime").value.trim() || "14:00 – 15:00";
-          row.role = "plan";
+          row.role = existing && existing.role === "backup" ? "backup" : "plan";
         }
         return { kind: where === "idea" ? "idea" : "stop", row: row };
       }
@@ -977,7 +978,7 @@
             client_id: TRIP.googleClientId,
             scope: "openid email https://www.googleapis.com/auth/spreadsheets",
             callback: function (resp) {
-              if (!resp || !resp.access_token) {
+              if (!resp || resp.error || !resp.access_token) {
                 showToast("Google 登入沒有完成");
                 return;
               }

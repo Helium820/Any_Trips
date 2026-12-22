@@ -59,7 +59,10 @@ const [wlat, wlng] = map.gcj02ToWgs84(glat, glng);
 assert(Math.abs(wlat - 23.1505) < 1e-5);
 assert(Math.abs(wlng - 113.3249) < 1e-5);
 
-const sheet = load(path.join(dir, "../../shared/sheet.js")).AnySheet;
+const sheetContext = { fetch: (...args) => fetch(...args) };
+vm.createContext(sheetContext);
+vm.runInContext(fs.readFileSync(path.join(dir, "../../shared/sheet.js"), "utf8"), sheetContext);
+const sheet = sheetContext.AnySheet;
 assert(sheet, "sheet helper must load");
 const quoted = sheet.parseCsv('name,note\n"同泰, 光孝路","他說 ""早點來"""\n');
 assert.equal(quoted[1][0], "同泰, 光孝路");
@@ -226,7 +229,37 @@ async function checkLiveSheet() {
   console.log("ok " + trip.id + " (" + trip.stops.length + " stops, " + (trip.ideas || []).length + " ideas, sheet " + live.stops.length + "/" + live.ideas.length + ")");
 }
 
-checkLiveSheet().catch((err) => {
+async function checkGoogleSave() {
+  const calls = [];
+  const original = sheetContext.fetch;
+  sheetContext.fetch = async (url, options) => {
+    const href = decodeURIComponent(String(url));
+    calls.push({ href, method: (options && options.method) || "GET", body: options && options.body ? String(options.body) : "" });
+    if (href.includes("fields=sheets.properties")) {
+      return { ok: true, json: async () => ({ sheets: [
+        { properties: { title: "行程站", sheetId: 11 } },
+        { properties: { title: "想去", sheetId: 22 } },
+      ] }) };
+    }
+    if (href.includes("'行程站'!A:J")) return { ok: true, json: async () => ({ values: [["id"], ["D1-1"]] }) };
+    if (href.includes("'想去'!A:I")) return { ok: true, json: async () => ({ values: [["id"], ["idea-xihua"]] }) };
+    return { ok: true, json: async () => ({}) };
+  };
+  try {
+    await sheet.saveWithGoogle("sheet", "token", {
+      action: "upsert",
+      kind: "stop",
+      row: { id: "idea-xihua", day: 2, time: "14:00 – 15:00", name: "西華路", q: "西華路", addr: "", note: "", lat: 23.1, lng: 113.2, role: "plan" },
+    });
+  } finally {
+    sheetContext.fetch = original;
+  }
+  assert(calls.some((call) => call.method === "POST" && call.href.includes(":append")), "moving an idea onto a day appends a stop");
+  const removed = calls.find((call) => call.href.includes(":batchUpdate"));
+  assert(removed && removed.body.includes('"sheetId":22'), "moving an idea onto a day removes the old idea row");
+}
+
+checkGoogleSave().then(checkLiveSheet).catch((err) => {
   console.error(err);
   process.exit(1);
 });

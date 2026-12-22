@@ -281,6 +281,7 @@ var AnySheet = (function () {
           if (/not supported for this document|Office|xlsx/i.test(message)) {
             throw new Error("這份檔案仍是 Excel，要先在 Google 試算表用「另存為 Google 試算表」。");
           }
+          if (res.status === 401) throw new Error("登入已過期，請重新用 Google 登入。");
           if (res.status === 403) throw new Error("這個 Google 帳戶沒有編輯權限。");
           throw new Error(message);
         }
@@ -296,6 +297,29 @@ var AnySheet = (function () {
     return -1;
   }
 
+  function sheetGids(sheetId, token) {
+    return sheetsApi(sheetId, token, "?fields=sheets.properties").then(function (data) {
+      var gids = {};
+      (data.sheets || []).forEach(function (item) {
+        if (item.properties && item.properties.title) gids[item.properties.title] = item.properties.sheetId;
+      });
+      return gids;
+    });
+  }
+
+  function deleteSheetRow(sheetId, token, gid, rowIndex) {
+    return sheetsApi(sheetId, token, ":batchUpdate", {
+      method: "POST",
+      body: JSON.stringify({
+        requests: [{
+          deleteDimension: {
+            range: { sheetId: gid, dimension: "ROWS", startIndex: rowIndex, endIndex: rowIndex + 1 },
+          },
+        }],
+      }),
+    });
+  }
+
   function saveWithGoogle(sheetId, token, payload) {
     if (!sheetId || !token) return Promise.reject(new Error("請先用 Google 登入"));
     var stopsRange = "'行程站'!A:J";
@@ -303,41 +327,44 @@ var AnySheet = (function () {
     return Promise.all([
       sheetsApi(sheetId, token, "/values/" + encodeURIComponent(stopsRange)),
       sheetsApi(sheetId, token, "/values/" + encodeURIComponent(ideasRange)),
+      sheetGids(sheetId, token),
     ]).then(function (pair) {
       var stops = pair[0].values || [];
       var ideas = pair[1].values || [];
-      var writes = [];
+      var gids = pair[2];
       if (payload.action === "drop" || payload.action === "restore") {
         var ideaAt = findRowIndex(ideas, payload.id);
         if (ideaAt < 0) throw new Error("找不到這個想法");
-        writes.push(sheetsApi(sheetId, token, "/values/" + encodeURIComponent("'想去'!I" + (ideaAt + 1)) + "?valueInputOption=USER_ENTERED", {
+        return sheetsApi(sheetId, token, "/values/" + encodeURIComponent("'想去'!I" + (ideaAt + 1)) + "?valueInputOption=USER_ENTERED", {
           method: "PUT",
           body: JSON.stringify({ values: [[payload.action === "drop" ? "dropped" : "idea"]] }),
-        }));
-      } else if (payload.action === "upsert") {
-        var kind = payload.kind === "stop" ? "stop" : "idea";
-        var row = payload.row || {};
-        if (!row.id || !row.name) throw new Error("需要編號和名稱");
-        var values = [rowValues(kind, row)];
-        var target = kind === "stop" ? stops : ideas;
-        var at = findRowIndex(target, row.id);
-        var sheetName = kind === "stop" ? "行程站" : "想去";
-        var endCol = kind === "stop" ? "J" : "I";
-        if (at >= 0) {
-          writes.push(sheetsApi(sheetId, token, "/values/" + encodeURIComponent("'" + sheetName + "'!A" + (at + 1) + ":" + endCol + (at + 1)) + "?valueInputOption=USER_ENTERED", {
-            method: "PUT",
-            body: JSON.stringify({ values: values }),
-          }));
-        } else {
-          writes.push(sheetsApi(sheetId, token, "/values/" + encodeURIComponent("'" + sheetName + "'!A:" + endCol) + ":append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS", {
-            method: "POST",
-            body: JSON.stringify({ values: values }),
-          }));
-        }
-      } else {
-        throw new Error("未知動作");
+        }).then(function () { return { ok: true }; });
       }
-      return Promise.all(writes).then(function () { return { ok: true }; });
+      if (payload.action !== "upsert") throw new Error("未知動作");
+      var kind = payload.kind === "stop" ? "stop" : "idea";
+      var row = payload.row || {};
+      if (!row.id || !row.name) throw new Error("需要編號和名稱");
+      var values = [rowValues(kind, row)];
+      var target = kind === "stop" ? stops : ideas;
+      var at = findRowIndex(target, row.id);
+      var sheetName = kind === "stop" ? "行程站" : "想去";
+      var endCol = kind === "stop" ? "J" : "I";
+      var otherName = kind === "stop" ? "想去" : "行程站";
+      var otherAt = findRowIndex(kind === "stop" ? ideas : stops, row.id);
+      var write = at >= 0
+        ? sheetsApi(sheetId, token, "/values/" + encodeURIComponent("'" + sheetName + "'!A" + (at + 1) + ":" + endCol + (at + 1)) + "?valueInputOption=USER_ENTERED", {
+          method: "PUT",
+          body: JSON.stringify({ values: values }),
+        })
+        : sheetsApi(sheetId, token, "/values/" + encodeURIComponent("'" + sheetName + "'!A:" + endCol) + ":append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS", {
+          method: "POST",
+          body: JSON.stringify({ values: values }),
+        });
+      return write.then(function () {
+        if (otherAt < 0) return { ok: true };
+        if (gids[otherName] == null) throw new Error("找不到「" + otherName + "」分頁");
+        return deleteSheetRow(sheetId, token, gids[otherName], otherAt).then(function () { return { ok: true }; });
+      });
     });
   }
 
