@@ -165,7 +165,8 @@ const page = fs.readFileSync(path.join(dir, "index.html"), "utf8");
 assert(page.includes('src="trip.js"'));
 assert(page.includes('src="../../shared/sheet.js"'));
 assert(page.includes('var layerKey = "amap"'), "map opens on 高德");
-assert(page.includes('map.on("click"'), "map click adds a place");
+assert(page.includes('id="addPlace"'), "adding a place starts from the button");
+assert(page.includes("if (!addingPlace) return;"), "a plain map click does not open the form");
 assert(page.includes("draftFromClick"), "unnamed clicks keep coordinates");
 assert(!page.includes("達楊原味燉品"), "stop names stay in trip.js");
 

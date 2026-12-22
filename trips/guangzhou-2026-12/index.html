@@ -204,6 +204,8 @@
     }
     .layer-btn { background: transparent; color: var(--muted); border-radius: 8px; }
     .layer-btn.is-on { background: var(--ink); color: white; }
+    #map.is-adding { cursor: crosshair; }
+    #addPlace.is-on { background: #1677ff; color: white; }
     .legend { left: 12px; bottom: 16px; padding: 8px 10px; font-size: 12px; max-width: 70%; }
     .legend strong { display: block; margin-bottom: 2px; }
     .legend div { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
@@ -347,6 +349,7 @@
         <button type="button" class="layer-btn" data-layer="amap" title="預設。街道名和顏色接近高德">高德</button>
         <button type="button" class="layer-btn" data-layer="osm">標準</button>
         <button type="button" class="layer-btn" data-layer="esri">街道</button>
+        <button type="button" class="layer-btn" id="addPlace" aria-pressed="false">加入地點</button>
         <button type="button" class="layer-btn" id="resetView">重設</button>
       </div>
       <div class="legend" id="legend"></div>
@@ -796,7 +799,7 @@
           ? '<a class="btn" href="' + esc(AnySheet.sheetUrl(TRIP.sheetId)) + '" target="_blank" rel="noopener">打開試算表</a>'
           : "";
         return '<section class="sync-bar"><strong>' + esc(title) + "</strong><p>" + esc(sheetDetail) +
-          " 點地圖可加入地點；沒有名稱也會留下座標。</p>" +
+          " 先按「加入地點」，再點地圖。沒有名稱也會留下座標。</p>" +
           '<div class="sync-actions"><button type="button" class="btn" data-refresh>重新整理</button>' + sheetLink + "</div></section>";
       }
 
@@ -806,10 +809,20 @@
         el.textContent = msg || "";
       }
 
+      var addingPlace = false;
+      function setAddingPlace(on) {
+        addingPlace = !!on;
+        var btn = document.getElementById("addPlace");
+        btn.classList.toggle("is-on", addingPlace);
+        btn.setAttribute("aria-pressed", String(addingPlace));
+        document.getElementById("map").classList.toggle("is-adding", addingPlace);
+      }
+
       function closeEditor() {
         editing = null;
         document.getElementById("placeDialog").hidden = true;
         setDialogError("");
+        setAddingPlace(false);
       }
 
       function fillEditor(place, reminder) {
@@ -982,7 +995,12 @@
         });
       }
 
+      document.getElementById("addPlace").addEventListener("click", function () {
+        setAddingPlace(!addingPlace);
+        showToast(addingPlace ? "再點地圖上的位置" : "已取消加入地點");
+      });
       map.on("click", function (e) {
+        if (!addingPlace) return;
         var lat = e.latlng.lat;
         var lng = e.latlng.lng;
         if (layerKey === "amap") {
@@ -990,7 +1008,14 @@
           lat = wgs[0];
           lng = wgs[1];
         }
+        setAddingPlace(false);
         openClick(lat, lng);
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && addingPlace) {
+          setAddingPlace(false);
+          showToast("已取消加入地點");
+        }
       });
       document.getElementById("placeCancel").addEventListener("click", closeEditor);
       document.getElementById("placeDialog").addEventListener("click", function (e) {
