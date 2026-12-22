@@ -1,6 +1,6 @@
 /* Bound to the Guangzhou trip sheet. Deploy as a web app: execute as me, anyone can open.
    Set script property EDIT_CODE before the first save. The website asks editors for that code. */
-var SHEET_ID = "1invnN_VTvwz0CNza14pZOAvxauFKIWMV";
+var SHEET_ID = "1QJJkasNr0aORY4z5p7CLb6S5ATCC1BFnGuLwqTkRIiw";
 var STOP_HEADERS = ["id", "day", "time", "name", "q", "addr", "note", "lat", "lng", "role"];
 var IDEA_HEADERS = ["id", "name", "q", "area", "addr", "note", "lat", "lng", "status"];
 var LOCKED = { "D1-1": true, "D1-2": true, "D3-1": true, "D3-2": true, "D3-3": true };

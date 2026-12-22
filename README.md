@@ -25,7 +25,7 @@ trips/<id>/
   *.csv                         optional export (Google My Maps)
 ```
 
-Guangzhou reads the shared Google Sheet when the page opens. `trip.js` is the fallback if the sheet cannot be read. Press 加入地點, then click the map. The click keeps the latitude and longitude even when the map has no name, and the page shows the name the map returned. Anyone with the sheet link can view it. Editing needs a Google account that has edit access. Saving from the trip page needs the file saved as a Google Sheet, then `trips/guangzhou-2026-12/apps-script/Code.gs` deployed as a web app, with the `/exec` URL set as `sheetWriteUrl` in `trip.js`.
+Guangzhou reads the shared Google Sheet when the page opens. `trip.js` is the fallback if the sheet cannot be read. Press 加入地點, then click the map. The click keeps the latitude and longitude even when the map has no name, and the page shows the name the map returned. Anyone with the sheet link can view it. Editing on the trip page needs a Google login, and that account must have edit access. Saving from the page needs the file saved as a Google Sheet, plus a Google login client ID in `googleClientId` in `trip.js`.
 
 `trip.js` is the fallback schedule.
 
@@ -61,4 +61,4 @@ node trips/guangzhou-2026-12/check.js
 
 ## Update a spot
 
-For Guangzhou, edit the Google Sheet, or use 修改 on the trip page after the sheet write address is set. Press 加入地點, then click the map to add a place. `trip.js` is only the fallback if the sheet cannot be read. Other trips still edit `trip.js`. A new restaurant or sight that is not on a day yet goes in `ideas`. Once it is part of a day, move it into `stops` and refresh the page.
+For Guangzhou, edit the Google Sheet, or use 修改 on the trip page after Google login is connected. Press 加入地點, then click the map to add a place. `trip.js` is only the fallback if the sheet cannot be read. Other trips still edit `trip.js`. A new restaurant or sight that is not on a day yet goes in `ideas`. Once it is part of a day, move it into `stops` and refresh the page.

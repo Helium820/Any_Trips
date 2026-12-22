@@ -6,7 +6,7 @@
 window.TRIPS = window.TRIPS || [];
 window.TRIPS.push({
   id: "guangzhou-2026-12",
-  sheetId: "1invnN_VTvwz0CNza14pZOAvxauFKIWMV",
+  sheetId: "1QJJkasNr0aORY4z5p7CLb6S5ATCC1BFnGuLwqTkRIiw",
   sheetWriteUrl: "",
   googleClientId: "",
   place: "廣州",
