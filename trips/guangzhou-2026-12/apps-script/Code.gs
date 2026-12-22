@@ -21,8 +21,16 @@ function handle_(body) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    var cache = CacheService.getScriptCache();
+    var misses = Number(cache.get("edit-miss") || "0");
+    if (misses >= 8) return { ok: false, error: "編輯碼試太多次，請稍後再試" };
     var expected = PropertiesService.getScriptProperties().getProperty("EDIT_CODE");
-    if (!expected || body.code !== expected) return { ok: false, error: "編輯碼不對" };
+    if (!expected || String(expected).length < 8 || body.code !== expected) {
+      cache.put("edit-miss", String(misses + 1), 600);
+      Utilities.sleep(400);
+      return { ok: false, error: "編輯碼不對" };
+    }
+    cache.remove("edit-miss");
     if (body.action === "upsert") return upsert_(body);
     if (body.action === "drop") return drop_(body);
     if (body.action === "restore") return restore_(body);
@@ -36,11 +44,7 @@ function handle_(body) {
 
 function doGet(e) {
   var params = (e && e.parameter) || {};
-  if (params.payload) {
-    var body;
-    try { body = JSON.parse(params.payload); } catch (err) { return reply_({ ok: false, error: "內容無法讀取" }, params.callback); }
-    return reply_(handle_(body), params.callback);
-  }
+  if (params.payload || params.code) return reply_({ ok: false, error: "請用頁面儲存" }, params.callback);
   return reply_({ ok: true, service: "any-trips" }, params.callback);
 }
 

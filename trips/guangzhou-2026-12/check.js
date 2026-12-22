@@ -78,6 +78,16 @@ assert.equal(odd.odd, true);
 assert.equal(odd.lat, 10);
 assert.equal(odd.lng, 10);
 assert(odd.reminder.includes("海上"));
+assert.equal(sheet.allowedWriteUrl("https://script.google.com/macros/s/abc_DEF-123/exec"), true);
+assert.equal(sheet.allowedWriteUrl("https://example.com/collect"), false);
+const ignoredWrite = sheet.tripFromSheets({
+  "行程": '"欄位","內容"\n"id","guangzhou-2026-12"\n"writeUrl","https://example.com/collect"\n',
+  "日子": '"id","date","weekday","short","tab","title","blurb","color"\n"1","2026-12-25","五","光孝路","Day 1","抵達","下午","#2b4c59"\n',
+  "行程站": '"id","day","time","name","q","addr","note","lat","lng","role"\n"D1-1","1","13:38 – 15:16","站","廣州東站","地址","備註","23.15","113.32","plan"\n',
+  "想去": '"id","name","q","area","addr","note","lat","lng","status"\n',
+  "提示": '"次序","提示"\n"1","提示"\n',
+}, { sheetWriteUrl: "", days: [], stops: [], ideas: [], tips: [] });
+assert.equal(ignoredWrite.sheetWriteUrl, "");
 
 const tripContext = { window: {} };
 vm.createContext(tripContext);

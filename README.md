@@ -25,7 +25,7 @@ trips/<id>/
   *.csv                         optional export (Google My Maps)
 ```
 
-Guangzhou reads the shared Google Sheet when the page opens. `trip.js` is the fallback if the sheet cannot be read. Press 加入地點, then click the map. The click keeps the latitude and longitude even when the map has no name, and the page shows the name the map returned. The sheet link can be edited directly. Saving from the trip page needs the file saved as a Google Sheet, then `trips/guangzhou-2026-12/apps-script/Code.gs` deployed as a web app, with the `/exec` URL pasted into the `writeUrl` row.
+Guangzhou reads the shared Google Sheet when the page opens. `trip.js` is the fallback if the sheet cannot be read. Press 加入地點, then click the map. The click keeps the latitude and longitude even when the map has no name, and the page shows the name the map returned. Saving from the trip page needs the file saved as a Google Sheet, then `trips/guangzhou-2026-12/apps-script/Code.gs` deployed as a web app, with the `/exec` URL set as `sheetWriteUrl` in `trip.js`.
 
 `trip.js` is the fallback schedule.
 

@@ -145,7 +145,6 @@ var AnySheet = (function () {
     ].forEach(function (key) {
       if (fields[key]) setPath(trip, key, fields[key]);
     });
-    if (fields.writeUrl) trip.sheetWriteUrl = fields.writeUrl;
   }
 
   function tripFromSheets(sheets, fallback) {
@@ -236,50 +235,22 @@ var AnySheet = (function () {
     return data;
   }
 
-  function saveByJsonp(writeUrl, payload) {
-    return new Promise(function (resolve, reject) {
-      var callback = "anyTripsSave" + Date.now();
-      var script = document.createElement("script");
-      var timer = setTimeout(function () {
-        cleanup();
-        reject(new Error("儲存逾時"));
-      }, 20000);
-      function cleanup() {
-        clearTimeout(timer);
-        delete window[callback];
-        if (script.parentNode) script.parentNode.removeChild(script);
-      }
-      window[callback] = function (data) {
-        cleanup();
-        try { resolve(readSaveResult(data)); } catch (err) { reject(err); }
-      };
-      script.onerror = function () {
-        cleanup();
-        reject(new Error("儲存失敗"));
-      };
-      script.src = writeUrl + (writeUrl.indexOf("?") >= 0 ? "&" : "?") +
-        "callback=" + encodeURIComponent(callback) +
-        "&payload=" + encodeURIComponent(JSON.stringify(payload));
-      document.body.appendChild(script);
-    });
+  function allowedWriteUrl(writeUrl) {
+    return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(writeUrl || "");
   }
 
   function save(writeUrl, payload) {
-    if (!writeUrl) return Promise.reject(new Error("未設定儲存網址"));
-    var answered = false;
+    if (!allowedWriteUrl(writeUrl)) return Promise.reject(new Error("未設定儲存網址"));
     return fetch(writeUrl, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload),
     }).then(function (res) {
       return res.text().then(function (body) {
-        var data = JSON.parse(body);
-        answered = true;
+        var data;
+        try { data = JSON.parse(body); } catch (err) { throw new Error("儲存回應無法讀取"); }
         return readSaveResult(data);
       });
-    }).catch(function (err) {
-      if (answered) throw err;
-      return saveByJsonp(writeUrl, payload);
     });
   }
 
@@ -297,6 +268,7 @@ var AnySheet = (function () {
     inGuangzhou: inGuangzhou,
     load: load,
     save: save,
+    allowedWriteUrl: allowedWriteUrl,
     sheetUrl: sheetUrl,
   };
 })();

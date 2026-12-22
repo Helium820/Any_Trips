@@ -940,7 +940,7 @@
 
       function persist(payload) {
         var writeUrl = TRIP.sheetWriteUrl || "";
-        if (!writeUrl) return Promise.reject(new Error("網站還未能寫入。這份試算表任何人有連結都可以直接改。也可以先複製這一列，貼到試算表。"));
+        if (!AnySheet.allowedWriteUrl(writeUrl)) return Promise.reject(new Error("網站還未能寫入。可以先複製這一列，再貼到試算表。"));
         var code = payload.code || editCode();
         if (!code) return Promise.reject(new Error("請輸入編輯碼"));
         payload.code = code;
