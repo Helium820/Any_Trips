@@ -799,7 +799,7 @@
           ? '<a class="btn" href="' + esc(AnySheet.sheetUrl(TRIP.sheetId)) + '" target="_blank" rel="noopener">打開試算表</a>'
           : "";
         return '<section class="sync-bar"><strong>' + esc(title) + "</strong><p>" + esc(sheetDetail) +
-          " 先按「加入地點」，再點地圖。沒有名稱也會留下座標。</p>" +
+          " 任何人都可以查看。修改要請有編輯權限的 Google 帳戶打開試算表。先按「加入地點」，再點地圖。</p>" +
           '<div class="sync-actions"><button type="button" class="btn" data-refresh>重新整理</button>' + sheetLink + "</div></section>";
       }
 
@@ -940,7 +940,7 @@
 
       function persist(payload) {
         var writeUrl = TRIP.sheetWriteUrl || "";
-        if (!AnySheet.allowedWriteUrl(writeUrl)) return Promise.reject(new Error("網站還未能寫入。可以先複製這一列，再貼到試算表。"));
+        if (!AnySheet.allowedWriteUrl(writeUrl)) return Promise.reject(new Error("網站還未能寫入。請用有編輯權限的 Google 帳戶打開試算表修改。"));
         var code = payload.code || editCode();
         if (!code) return Promise.reject(new Error("請輸入編輯碼"));
         payload.code = code;
