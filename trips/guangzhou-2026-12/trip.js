@@ -8,6 +8,7 @@ window.TRIPS.push({
   id: "guangzhou-2026-12",
   sheetId: "1invnN_VTvwz0CNza14pZOAvxauFKIWMV",
   sheetWriteUrl: "",
+  googleClientId: "",
   place: "廣州",
   tagline: "3 日 2 夜美食漫遊",
   summary: "5 人由香港西九龍乘高鐵到廣州東，住東山口亞朵兩晚。12 月 27 日 11:00 御寶軒已訂，15:40 由廣州東乘 G6559 回香港。",

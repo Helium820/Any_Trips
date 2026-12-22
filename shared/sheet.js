@@ -258,6 +258,89 @@ var AnySheet = (function () {
     return "https://docs.google.com/spreadsheets/d/" + encodeURIComponent(sheetId) + "/edit";
   }
 
+  var STOP_HEADERS = ["id", "day", "time", "name", "q", "addr", "note", "lat", "lng", "role"];
+  var IDEA_HEADERS = ["id", "name", "q", "area", "addr", "note", "lat", "lng", "status"];
+
+  function rowValues(kind, row) {
+    var headers = kind === "stop" ? STOP_HEADERS : IDEA_HEADERS;
+    return headers.map(function (header) {
+      return row[header] == null ? "" : row[header];
+    });
+  }
+
+  function sheetsApi(sheetId, token, path, options) {
+    options = options || {};
+    options.headers = Object.assign({
+      Authorization: "Bearer " + token,
+      "Content-Type": "application/json",
+    }, options.headers || {});
+    return fetch("https://sheets.googleapis.com/v4/spreadsheets/" + encodeURIComponent(sheetId) + path, options).then(function (res) {
+      return res.json().then(function (data) {
+        if (!res.ok) {
+          var message = data && data.error && data.error.message ? data.error.message : "試算表寫入失敗";
+          if (/not supported for this document|Office|xlsx/i.test(message)) {
+            throw new Error("這份檔案仍是 Excel，要先在 Google 試算表用「另存為 Google 試算表」。");
+          }
+          if (res.status === 403) throw new Error("這個 Google 帳戶沒有編輯權限。");
+          throw new Error(message);
+        }
+        return data;
+      });
+    });
+  }
+
+  function findRowIndex(values, id) {
+    for (var i = 1; i < values.length; i++) {
+      if (String(values[i][0] || "") === id) return i;
+    }
+    return -1;
+  }
+
+  function saveWithGoogle(sheetId, token, payload) {
+    if (!sheetId || !token) return Promise.reject(new Error("請先用 Google 登入"));
+    var stopsRange = "'行程站'!A:J";
+    var ideasRange = "'想去'!A:I";
+    return Promise.all([
+      sheetsApi(sheetId, token, "/values/" + encodeURIComponent(stopsRange)),
+      sheetsApi(sheetId, token, "/values/" + encodeURIComponent(ideasRange)),
+    ]).then(function (pair) {
+      var stops = pair[0].values || [];
+      var ideas = pair[1].values || [];
+      var writes = [];
+      if (payload.action === "drop" || payload.action === "restore") {
+        var ideaAt = findRowIndex(ideas, payload.id);
+        if (ideaAt < 0) throw new Error("找不到這個想法");
+        writes.push(sheetsApi(sheetId, token, "/values/" + encodeURIComponent("'想去'!I" + (ideaAt + 1)) + "?valueInputOption=USER_ENTERED", {
+          method: "PUT",
+          body: JSON.stringify({ values: [[payload.action === "drop" ? "dropped" : "idea"]] }),
+        }));
+      } else if (payload.action === "upsert") {
+        var kind = payload.kind === "stop" ? "stop" : "idea";
+        var row = payload.row || {};
+        if (!row.id || !row.name) throw new Error("需要編號和名稱");
+        var values = [rowValues(kind, row)];
+        var target = kind === "stop" ? stops : ideas;
+        var at = findRowIndex(target, row.id);
+        var sheetName = kind === "stop" ? "行程站" : "想去";
+        var endCol = kind === "stop" ? "J" : "I";
+        if (at >= 0) {
+          writes.push(sheetsApi(sheetId, token, "/values/" + encodeURIComponent("'" + sheetName + "'!A" + (at + 1) + ":" + endCol + (at + 1)) + "?valueInputOption=USER_ENTERED", {
+            method: "PUT",
+            body: JSON.stringify({ values: values }),
+          }));
+        } else {
+          writes.push(sheetsApi(sheetId, token, "/values/" + encodeURIComponent("'" + sheetName + "'!A:" + endCol) + ":append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS", {
+            method: "POST",
+            body: JSON.stringify({ values: values }),
+          }));
+        }
+      } else {
+        throw new Error("未知動作");
+      }
+      return Promise.all(writes).then(function () { return { ok: true }; });
+    });
+  }
+
   return {
     parseCsv: parseCsv,
     rowsFromCsv: rowsFromCsv,
@@ -268,6 +351,8 @@ var AnySheet = (function () {
     inGuangzhou: inGuangzhou,
     load: load,
     save: save,
+    saveWithGoogle: saveWithGoogle,
+    rowValues: rowValues,
     allowedWriteUrl: allowedWriteUrl,
     sheetUrl: sheetUrl,
   };

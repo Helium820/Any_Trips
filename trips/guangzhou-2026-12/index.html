@@ -398,6 +398,7 @@
   </div>
   <div class="toast" id="toast" role="status"></div>
   <noscript>要開啟 JavaScript 先可以睇到行程。</noscript>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="../../shared/vendor/leaflet/leaflet.js"></script>
   <script src="../../shared/when.js"></script>
   <script src="../../shared/map.js"></script>
@@ -799,8 +800,10 @@
           ? '<a class="btn" href="' + esc(AnySheet.sheetUrl(TRIP.sheetId)) + '" target="_blank" rel="noopener">打開試算表</a>'
           : "";
         return '<section class="sync-bar"><strong>' + esc(title) + "</strong><p>" + esc(sheetDetail) +
-          " 任何人都可以查看。修改要請有編輯權限的 Google 帳戶打開試算表。先按「加入地點」，再點地圖。</p>" +
-          '<div class="sync-actions"><button type="button" class="btn" data-refresh>重新整理</button>' + sheetLink + "</div></section>";
+          " 任何人都可以查看。修改前先用有編輯權限的 Google 帳戶登入。先按「加入地點」，再點地圖。</p>" +
+          '<div class="sync-actions"><button type="button" class="btn" data-refresh>重新整理</button>' +
+          '<button type="button" class="btn" data-login>' + (googleEmail ? esc(googleEmail) + " · 登出" : "用 Google 登入") + "</button>" +
+          sheetLink + "</div></section>";
       }
 
       function setDialogError(msg) {
@@ -809,6 +812,9 @@
         el.textContent = msg || "";
       }
 
+      var googleToken = "";
+      var googleEmail = "";
+      var googleClient = null;
       var addingPlace = false;
       function setAddingPlace(on) {
         addingPlace = !!on;
@@ -840,7 +846,7 @@
         var savedCode = "";
         try { savedCode = localStorage.getItem(CODE_KEY) || ""; } catch (err) {}
         document.getElementById("placeCode").value = savedCode;
-        document.getElementById("placeCodeWrap").hidden = !TRIP.sheetWriteUrl;
+        document.getElementById("placeCodeWrap").hidden = true;
         document.getElementById("placeCopy").hidden = true;
         document.getElementById("placeDialog").hidden = false;
         document.getElementById("placeName").focus();
@@ -939,20 +945,67 @@
       }
 
       function persist(payload) {
-        var writeUrl = TRIP.sheetWriteUrl || "";
-        if (!AnySheet.allowedWriteUrl(writeUrl)) return Promise.reject(new Error("網站還未能寫入。請用有編輯權限的 Google 帳戶打開試算表修改。"));
-        var code = payload.code || editCode();
-        if (!code) return Promise.reject(new Error("請輸入編輯碼"));
-        payload.code = code;
-        try { localStorage.setItem(CODE_KEY, code); } catch (err) {}
+        if (!googleToken) return Promise.reject(new Error("請先用 Google 登入"));
         sheetBusy = true;
-        return AnySheet.save(writeUrl, payload).then(function (result) {
+        return AnySheet.saveWithGoogle(TRIP.sheetId, googleToken, payload).then(function (result) {
           sheetBusy = false;
           return result;
         }, function (err) {
           sheetBusy = false;
           throw err;
         });
+      }
+
+      function requireGoogle() {
+        if (googleToken) return true;
+        showToast("請先用 Google 登入");
+        startGoogleLogin();
+        return false;
+      }
+
+      function startGoogleLogin() {
+        if (!TRIP.googleClientId) {
+          showToast("Google 登入尚未接上");
+          return;
+        }
+        if (!window.google || !google.accounts || !google.accounts.oauth2) {
+          showToast("Google 登入尚未載入，請再試一次");
+          return;
+        }
+        if (!googleClient) {
+          googleClient = google.accounts.oauth2.initTokenClient({
+            client_id: TRIP.googleClientId,
+            scope: "openid email https://www.googleapis.com/auth/spreadsheets",
+            callback: function (resp) {
+              if (!resp || !resp.access_token) {
+                showToast("Google 登入沒有完成");
+                return;
+              }
+              googleToken = resp.access_token;
+              fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+                headers: { Authorization: "Bearer " + googleToken },
+              }).then(function (res) { return res.json(); }).then(function (info) {
+                googleEmail = info.email || "已登入";
+                renderSidebar({ keepScroll: true });
+                showToast("已登入 " + googleEmail);
+              }).catch(function () {
+                googleEmail = "已登入";
+                renderSidebar({ keepScroll: true });
+              });
+            },
+          });
+        }
+        googleClient.requestAccessToken();
+      }
+
+      function googleLogout() {
+        if (googleToken && window.google && google.accounts && google.accounts.oauth2) {
+          google.accounts.oauth2.revoke(googleToken, function () {});
+        }
+        googleToken = "";
+        googleEmail = "";
+        renderSidebar({ keepScroll: true });
+        showToast("已登出");
       }
 
       function applyTrip(next) {
@@ -987,6 +1040,7 @@
 
       function changeIdea(id, action) {
         if (!id || sheetBusy) return;
+        if (!requireGoogle()) return;
         persist({ action: action, id: id }).then(function () {
           showToast(action === "drop" ? "已擱置" : "已恢復");
           return refreshSheet(true);
@@ -996,6 +1050,7 @@
       }
 
       document.getElementById("addPlace").addEventListener("click", function () {
+        if (!addingPlace && !requireGoogle()) return;
         setAddingPlace(!addingPlace);
         showToast(addingPlace ? "再點地圖上的位置" : "已取消加入地點");
       });
@@ -1076,8 +1131,15 @@
           copyText(copyBtn.getAttribute("data-copy"));
           return;
         }
+        var loginBtn = e.target.closest("[data-login]");
+        if (loginBtn) {
+          if (googleToken) googleLogout();
+          else startGoogleLogin();
+          return;
+        }
         var editBtn = e.target.closest("[data-edit]");
         if (editBtn) {
+          if (!requireGoogle()) return;
           openEditor(findPlace(editBtn.getAttribute("data-edit")));
           return;
         }

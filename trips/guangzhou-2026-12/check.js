@@ -80,6 +80,7 @@ assert.equal(odd.lng, 10);
 assert(odd.reminder.includes("海上"));
 assert.equal(sheet.allowedWriteUrl("https://script.google.com/macros/s/abc_DEF-123/exec"), true);
 assert.equal(sheet.allowedWriteUrl("https://example.com/collect"), false);
+assert.deepEqual(sheet.rowValues("idea", { id: "idea-click", name: "未命名", lat: 23.1, lng: 113.2, status: "idea" }), ["idea-click", "未命名", "", "", "", "", 23.1, 113.2, "idea"]);
 const ignoredWrite = sheet.tripFromSheets({
   "行程": '"欄位","內容"\n"id","guangzhou-2026-12"\n"writeUrl","https://example.com/collect"\n',
   "日子": '"id","date","weekday","short","tab","title","blurb","color"\n"1","2026-12-25","五","光孝路","Day 1","抵達","下午","#2b4c59"\n',
@@ -176,6 +177,8 @@ assert(page.includes('src="trip.js"'));
 assert(page.includes('src="../../shared/sheet.js"'));
 assert(page.includes('var layerKey = "amap"'), "map opens on 高德");
 assert(page.includes('id="addPlace"'), "adding a place starts from the button");
+assert(page.includes("data-login"), "editing asks for Google login");
+assert(page.includes("saveWithGoogle"), "signed-in edits save on the page");
 assert(page.includes("if (!addingPlace) return;"), "a plain map click does not open the form");
 assert(page.includes("draftFromClick"), "unnamed clicks keep coordinates");
 assert(!page.includes("達楊原味燉品"), "stop names stay in trip.js");
