@@ -89,6 +89,8 @@ assert(trip.ideas.some((s) => s.name.includes("潮福")));
 assert(trip.ideas.some((s) => s.name.includes("長興路")));
 assert(!trip.stops.some((s) => s.name.includes("長興路")));
 assert(trip.ideas.some((s) => s.name.includes("達楊")));
+assert(trip.ideas.some((s) => s.name.includes("西華路")));
+assert(!trip.stops.some((s) => s.name.includes("西華路")));
 
 const dayIds = new Set();
 trip.days.forEach((day) => {

@@ -11,7 +11,7 @@ window.TRIPS.push({
   summary: "5 人由香港西九龍乘高鐵到廣州東，住東山口亞朵兩晚。12 月 27 日 11:00 御寶軒已訂，15:40 由廣州東乘 G6559 回香港。",
   start: "2026-12-25",
   end: "2026-12-27",
-  updated: "2026-12-20",
+  updated: "2026-12-22",
   travelers: "5 人",
   departFrom: "香港西九龍",
   hotel: {
@@ -100,6 +100,7 @@ window.TRIPS.push({
     { id: "idea-chaofa-station", name: "傳記潮發牛肉店（東方寶泰店）", q: "潮發潮汕牛肉店 東方寶泰", area: "天河", addr: "廣州市天河區林和中路 63 號東方寶泰 B3 層", note: "在廣州東站旁。Day 2 晚餐用北京路店。回程當日剛吃完御寶軒，這間未排。", lat: 23.1489, lng: 113.3248, status: "idea" },
     { id: "idea-chaofa-changxing", name: "傳記潮發牛肉店（長興路總店）", q: "潮發潮汕牛肉店 長興路", area: "天河", addr: "廣州市天河區長興路天鵝花園 113 號", note: "華南農業大學一帶，離酒店和回程站都遠，未排入。", lat: 23.1688, lng: 113.3498, status: "idea" },
     { id: "idea-pointage", name: "pointage bakery", area: "天河", addr: "廣州市天河區林和東路 135-1 號", note: "近廣州東站。Day 3 是自由活動，想買手信可以在去車站前過來。", lat: 23.1492, lng: 113.3296, status: "idea" },
+    { id: "idea-xihua", name: "西華路美食街", q: "西華路美食街", area: "荔灣", addr: "廣州市荔灣區西華路（陳家祠站附近，近港豐大廈）", note: "想去。近 Day 1 的光孝路，這次未排入時段。", lat: 23.1317, lng: 113.2495, status: "idea" },
   ],
   tips: [
     "已訂死的只有：去程 G6558、回程 G6559、亞朵兩晚、12月27日 11:00 御寶軒（5 人）。",
